@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Dimensions, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Dimensions, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useAuth } from '@/contexts/AuthContext';
 
 const { width } = Dimensions.get('window');
 
@@ -16,6 +17,7 @@ type ChartProps = {
 
 export default function WaggleNet() {
   const [currentPage, setCurrentPage] = useState('dashboard');
+  const { user, signOut, isLoading } = useAuth();
 
   const temperatureData = [
     { date: 'Mar 23', value: 94, percent: 0 },
@@ -40,7 +42,7 @@ export default function WaggleNet() {
   const SimpleChart = ({ data, color = '#EAB308' }: ChartProps) => {
     const chartWidth = width - 68;
     const chartHeight = 200;
-    
+
     return (
       <View style={{ height: chartHeight + 40, marginTop: 10 }}>
         {/* Y-axis labels */}
@@ -49,34 +51,34 @@ export default function WaggleNet() {
             <Text key={i} style={{ fontSize: 12, color: '#9CA3AF' }}>{label}</Text>
           ))}
         </View>
-        
+
         {/* Chart area */}
-        <View style={{ marginLeft: 20, height: chartHeight, justifyContent: 'flex-end' }}>
+        <View style={{ marginLeft: 20, width: chartWidth, height: chartHeight, justifyContent: 'flex-end' }}>
           {/* Grid lines */}
           <View style={{ position: 'absolute', width: '100%', height: '100%', justifyContent: 'space-between' }}>
             {[0, 1, 2, 3].map((i) => (
               <View key={i} style={{ height: 1, backgroundColor: '#E5E7EB' }} />
             ))}
           </View>
-          
+
           {/* Line chart - connecting lines */}
           <View style={{ position: 'absolute', width: '100%', height: chartHeight }}>
             {data.map((point, index) => {
               if (index === data.length - 1) return null;
               const nextPoint = data[index + 1];
-              const segmentWidth = chartWidth / (data.length - 1);
-              const x1 = index * segmentWidth;
+              const dotSpacing = chartWidth / data.length;
+              const x1 = (index + 0.5) * dotSpacing;
               const y1 = chartHeight - (point.percent / 100) * (chartHeight - 20);
               const y2 = chartHeight - (nextPoint.percent / 100) * (chartHeight - 20);
-              const length = Math.sqrt(Math.pow(segmentWidth, 2) + Math.pow(y2 - y1, 2));
-              const angle = Math.atan2(y2 - y1, segmentWidth) * (180 / Math.PI);
-              
+              const length = Math.sqrt(Math.pow(dotSpacing, 2) + Math.pow(y2 - y1, 2));
+              const angle = Math.atan2(y2 - y1, dotSpacing) * (180 / Math.PI);
+
               return (
                 <View
                   key={index}
                   style={{
                     position: 'absolute',
-                    left: x1 + segmentWidth / (data.length - 1),
+                    left: x1,
                     top: y1,
                     width: length,
                     height: 3,
@@ -88,12 +90,12 @@ export default function WaggleNet() {
               );
             })}
           </View>
-          
+
           {/* Data points */}
           <View style={{ flexDirection: 'row', height: chartHeight }}>
             {data.map((point, index) => {
               const pointHeight = (point.percent / 100) * (chartHeight - 20);
-              
+
               return (
                 <View key={index} style={{ flex: 1, alignItems: 'center' }}>
                   <View style={{
@@ -109,7 +111,7 @@ export default function WaggleNet() {
             })}
           </View>
         </View>
-        
+
         {/* X-axis labels */}
         <View style={{ flexDirection: 'row', marginLeft: 20, marginTop: 10 }}>
           {data.map((point, index) => (
@@ -125,7 +127,7 @@ export default function WaggleNet() {
   const WeightChart = ({ data, color = '#EAB308' }: ChartProps) => {
     const chartWidth = width - 68;
     const chartHeight = 200;
-    
+
     return (
       <View style={{ height: chartHeight + 40, marginTop: 10 }}>
         {/* Y-axis labels */}
@@ -134,34 +136,34 @@ export default function WaggleNet() {
             <Text key={i} style={{ fontSize: 12, color: '#9CA3AF' }}>{label}</Text>
           ))}
         </View>
-        
+
         {/* Chart area */}
-        <View style={{ marginLeft: 20, height: chartHeight, justifyContent: 'flex-end' }}>
+        <View style={{ marginLeft: 20, width: chartWidth, height: chartHeight, justifyContent: 'flex-end' }}>
           {/* Grid lines */}
           <View style={{ position: 'absolute', width: '100%', height: '100%', justifyContent: 'space-between' }}>
             {[0, 1, 2, 3].map((i) => (
               <View key={i} style={{ height: 1, backgroundColor: '#E5E7EB' }} />
             ))}
           </View>
-          
+
           {/* Line chart - connecting lines */}
           <View style={{ position: 'absolute', width: '100%', height: chartHeight }}>
             {data.map((point, index) => {
               if (index === data.length - 1) return null;
               const nextPoint = data[index + 1];
-              const segmentWidth = chartWidth / (data.length - 1);
-              const x1 = index * segmentWidth;
+              const dotSpacing = chartWidth / data.length;
+              const x1 = (index + 0.5) * dotSpacing;
               const y1 = chartHeight - (point.percent / 100) * (chartHeight - 20);
               const y2 = chartHeight - (nextPoint.percent / 100) * (chartHeight - 20);
-              const length = Math.sqrt(Math.pow(segmentWidth, 2) + Math.pow(y2 - y1, 2));
-              const angle = Math.atan2(y2 - y1, segmentWidth) * (180 / Math.PI);
-              
+              const length = Math.sqrt(Math.pow(dotSpacing, 2) + Math.pow(y2 - y1, 2));
+              const angle = Math.atan2(y2 - y1, dotSpacing) * (180 / Math.PI);
+
               return (
                 <View
                   key={index}
                   style={{
                     position: 'absolute',
-                    left: x1 + segmentWidth / (data.length - 1),
+                    left: x1,
                     top: y1,
                     width: length,
                     height: 3,
@@ -173,12 +175,12 @@ export default function WaggleNet() {
               );
             })}
           </View>
-          
+
           {/* Data points */}
           <View style={{ flexDirection: 'row', height: chartHeight }}>
             {data.map((point, index) => {
               const pointHeight = (point.percent / 100) * (chartHeight - 20);
-              
+
               return (
                 <View key={index} style={{ flex: 1, alignItems: 'center' }}>
                   <View style={{
@@ -194,7 +196,7 @@ export default function WaggleNet() {
             })}
           </View>
         </View>
-        
+
         {/* X-axis labels */}
         <View style={{ flexDirection: 'row', marginLeft: 20, marginTop: 10 }}>
           {data.map((point, index) => (
@@ -258,25 +260,36 @@ export default function WaggleNet() {
           <View style={{ marginBottom: 32 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
               <Text style={{ fontSize: 24, color: 'black', width: 128 }}>Username</Text>
-              <Text style={{ fontSize: 24, color: 'black' }}>Jason Yao</Text>
+              <Text style={{ fontSize: 24, color: 'black' }}>{user?.username || 'User'}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ fontSize: 24, color: 'black', width: 128 }}>Email</Text>
-              <Text style={{ fontSize: 24, color: 'black' }}>qyao7@illinois.edu</Text>
+              <Text style={{ fontSize: 24, color: 'black' }}>{user?.email || 'user@example.com'}</Text>
             </View>
           </View>
 
           {/* Log out Button */}
           <View style={{ alignItems: 'center', marginTop: 48 }}>
-            <TouchableOpacity style={{
-              backgroundColor: '#EAB308',
-              paddingVertical: 20,
-              paddingHorizontal: 128,
-              borderRadius: 24
-            }}>
-              <Text style={{ fontSize: 24, fontWeight: '600', color: 'black' }}>
-                Log out
-              </Text>
+            <TouchableOpacity
+              onPress={signOut}
+              disabled={isLoading}
+              style={{
+                backgroundColor: '#EAB308',
+                paddingVertical: 20,
+                paddingHorizontal: 128,
+                borderRadius: 24,
+                opacity: isLoading ? 0.7 : 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="black" size="small" />
+              ) : (
+                <Text style={{ fontSize: 24, fontWeight: '600', color: 'black' }}>
+                  Log out
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>
