@@ -1,20 +1,29 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { DevAuthProvider } from '@/contexts/DevAuthContext';
+import { AUTH_MODE } from '@/constants/authMode';
 import LoginScreen from '@/components/LoginScreen';
+import SignUpScreen from '@/components/SignUpScreen';
+import ConfirmSignUpScreen from '@/components/ConfirmSignUpScreen';
 
 export const unstable_settings = {
   anchor: '(tabs)',
 };
 
+type AuthScreen = 'login' | 'signUp' | 'confirmSignUp';
+
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const { isAuthenticated, isLoading } = useAuth();
+  const [authScreen, setAuthScreen] = useState<AuthScreen>('login');
+  const [pendingEmail, setPendingEmail] = useState('');
 
   // Show loading screen while checking auth state
   if (isLoading) {
@@ -25,11 +34,36 @@ function RootLayoutNav() {
     );
   }
 
-  // Show login screen if not authenticated (not as a route, but as a component)
+  // Show auth screens if not authenticated
   if (!isAuthenticated) {
+    let screen;
+    if (authScreen === 'signUp') {
+      screen = (
+        <SignUpScreen
+          onSignUpComplete={(email) => {
+            setPendingEmail(email);
+            setAuthScreen('confirmSignUp');
+          }}
+          onGoToLogin={() => setAuthScreen('login')}
+        />
+      );
+    } else if (authScreen === 'confirmSignUp') {
+      screen = (
+        <ConfirmSignUpScreen
+          email={pendingEmail}
+          onConfirmComplete={() => setAuthScreen('login')}
+          onGoToLogin={() => setAuthScreen('login')}
+        />
+      );
+    } else {
+      screen = (
+        <LoginScreen onGoToSignUp={() => setAuthScreen('signUp')} />
+      );
+    }
+
     return (
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <LoginScreen />
+        {screen}
         <StatusBar style="auto" />
       </ThemeProvider>
     );
@@ -60,9 +94,10 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
+  const Provider = AUTH_MODE === 'dev' ? DevAuthProvider : AuthProvider;
   return (
-    <AuthProvider>
+    <Provider>
       <RootLayoutNav />
-    </AuthProvider>
+    </Provider>
   );
 }

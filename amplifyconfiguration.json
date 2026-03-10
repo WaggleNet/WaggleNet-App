@@ -1,8 +1,8 @@
 {
-  "aws_project_region": "us-east-1",
-  "aws_cognito_region": "us-east-1",
-  "aws_user_pools_id": "PLACEHOLDER_USER_POOL_ID",
-  "aws_user_pools_web_client_id": "PLACEHOLDER_CLIENT_ID",
+  "aws_project_region": "us-east-2",
+  "aws_cognito_region": "us-east-2",
+  "aws_user_pools_id": "us-east-2_bRHvRAHfh",
+  "aws_user_pools_web_client_id": "c4uvr9cr754jsfg0lk2h9mmn7",
   "oauth": {},
   "aws_cognito_username_attributes": ["EMAIL"],
   "aws_cognito_signup_attributes": ["EMAIL"],

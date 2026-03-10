@@ -48,3 +48,5 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+Note: Authentication is wired up to AWS Cognito. Replace the placeholder values in `amplifyconfiguration.json` with your real Cognito User Pool ID and Client ID to enable login. Users can be created via the AWS Console (no sign-up screen yet).
