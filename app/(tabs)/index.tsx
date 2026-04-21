@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Dimensions, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Dimensions, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -8,6 +8,13 @@ type DataPoint = {
   date: string;
   value: number;
   percent: number;
+};
+
+type HiveReading = {
+  hive_id: string;
+  timestamp: string;
+  temperature_c: number;
+  humidity_percent: number;
 };
 
 type ChartProps = {
@@ -18,16 +25,9 @@ type ChartProps = {
 export default function WaggleNet() {
   const [currentPage, setCurrentPage] = useState('dashboard');
   const { user, signOut, isLoading } = useAuth();
-
-  const temperatureData = [
-    { date: 'Mar 23', value: 94, percent: 0 },
-    { date: 'Mar 24', value: 94.5, percent: 16.67 },
-    { date: 'Mar 25', value: 96, percent: 66.67 },
-    { date: 'Mar 26', value: 96.5, percent: 83.33 },
-    { date: 'Mar 27', value: 95.5, percent: 50 },
-    { date: 'Mar 28', value: 95, percent: 33.33 },
-    { date: 'Mar 29', value: 96, percent: 66.67 }
-  ];
+  const [hiveData, setHiveData] = useState<HiveReading[]>([]);
+  const [chartData, setChartData] = useState<DataPoint[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   const weightData = [
     { date: 'Mar 23', value: 43.5, percent: 0 },
@@ -39,17 +39,66 @@ export default function WaggleNet() {
     { date: 'Mar 29', value: 47, percent: 43.75 }
   ];
 
+  useEffect(() => {
+    const fetchHiveData = async () => {
+      try {
+        const response = await fetch(
+          "https://fake-beehive-data-demo.s3.us-east-2.amazonaws.com/hive-data-fake.json"
+        );
+  
+        const json: HiveReading[] = await response.json();
+        setHiveData(json);
+  
+        // Convert to chart format
+        const temps = json.map((item) => item.temperature_c);
+  
+        const min = Math.min(...temps);
+        const max = Math.max(...temps);
+  
+        const formatted: DataPoint[] = json.map((item) => ({
+          date: new Date(item.timestamp).getDate().toString(),
+          value: item.temperature_c,
+          percent:
+            max === min
+              ? 50
+              : ((item.temperature_c - min) / (max - min)) * 100,
+        }));
+  
+        setChartData(formatted);
+      } catch (error) {
+        console.error("Error fetching hive data:", error);
+      } finally {
+        setDataLoading(false);
+      }
+    };
+  
+    fetchHiveData();
+  }, []);
+
+
   const SimpleChart = ({ data, color = '#EAB308' }: ChartProps) => {
     const chartWidth = width - 68;
     const chartHeight = 200;
+
+    const values = data.map(d => d.value);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+
+    const yLabels = [
+      max.toFixed(1),
+      ((max + min) / 2).toFixed(1),
+      min.toFixed(1)
+    ];
 
     return (
       <View style={{ height: chartHeight + 40, marginTop: 10 }}>
         {/* Y-axis labels */}
         <View style={{ position: 'absolute', left: -10, top: 0, height: chartHeight, justifyContent: 'space-between' }}>
-          {[97, 96, 95, 94].map((label, i) => (
-            <Text key={i} style={{ fontSize: 12, color: '#9CA3AF' }}>{label}</Text>
-          ))}
+        {yLabels.map((label, i) => (
+          <Text key={i} style={{ fontSize: 12, color: '#9CA3AF' }}>
+            {label}
+          </Text>
+        ))}
         </View>
 
         {/* Chart area */}
@@ -356,7 +405,11 @@ export default function WaggleNet() {
           <Text style={{ fontSize: 24, fontWeight: 'bold', color: 'black', marginBottom: 16 }}>
             Daily Averages
           </Text>
-          <SimpleChart data={temperatureData} />
+          {dataLoading ? (
+  <ActivityIndicator size="large" />
+) : (
+  <SimpleChart data={chartData} />
+)}
         </View>
 
         {/* Weight Chart */}
