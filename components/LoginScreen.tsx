@@ -11,11 +11,16 @@ import {
 } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 
-export default function LoginScreen() {
+type LoginScreenProps = {
+  onGoToSignUp?: () => void;
+};
+
+export default function LoginScreen({ onGoToSignUp }: LoginScreenProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const { signIn, isLoading } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { signIn } = useAuth();
 
   const handleLogin = async () => {
     setError('');
@@ -30,7 +35,9 @@ export default function LoginScreen() {
       return;
     }
 
+    setIsSubmitting(true);
     const result = await signIn(email, password);
+    setIsSubmitting(false);
 
     if (!result.success && result.error) {
       setError(result.error);
@@ -147,6 +154,8 @@ export default function LoginScreen() {
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
+              textContentType="none"
+              autoComplete="off"
               style={{
                 backgroundColor: '#F3F4F6',
                 borderRadius: 16,
@@ -162,17 +171,17 @@ export default function LoginScreen() {
           {/* Login Button */}
           <TouchableOpacity
             onPress={handleLogin}
-            disabled={isLoading}
+            disabled={isSubmitting}
             style={{
               backgroundColor: '#EAB308',
               paddingVertical: 18,
               borderRadius: 24,
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: isLoading ? 0.7 : 1,
+              opacity: isSubmitting ? 0.7 : 1,
             }}
           >
-            {isLoading ? (
+            {isSubmitting ? (
               <ActivityIndicator color="black" size="small" />
             ) : (
               <Text style={{ fontSize: 20, fontWeight: '600', color: 'black' }}>
@@ -181,27 +190,19 @@ export default function LoginScreen() {
             )}
           </TouchableOpacity>
 
-          {/* Development Note */}
-          <View
-            style={{
-              marginTop: 32,
-              padding: 16,
-              backgroundColor: '#FEF3C7',
-              borderRadius: 12,
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 14,
-                color: '#92400E',
-                textAlign: 'center',
-                fontStyle: 'italic',
-              }}
+          {/* Sign Up Link */}
+          {onGoToSignUp ? (
+            <TouchableOpacity
+              onPress={onGoToSignUp}
+              style={{ marginTop: 24, alignItems: 'center' }}
             >
-              Development Mode: Authentication always passes.{'\n'}
-              Enter any email/password to continue.
-            </Text>
-          </View>
+              <Text style={{ fontSize: 16, color: '#6B7280' }}>
+                Don't have an account?{' '}
+                <Text style={{ color: '#EAB308', fontWeight: '600' }}>Sign Up</Text>
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

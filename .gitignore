@@ -38,6 +38,9 @@ yarn-error.*
 
 app-example
 
+# AWS Amplify config (contains Cognito pool IDs)
+amplifyconfiguration.json
+
 # generated native folders
 /ios
 /android

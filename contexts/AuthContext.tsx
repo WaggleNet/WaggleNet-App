@@ -1,12 +1,16 @@
+import 'react-native-get-random-values';
+import '@aws-amplify/react-native';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-
-// TODO: Replace with actual Amplify imports when connecting to DynamoDB
-// import { Amplify } from 'aws-amplify';
-// import { signIn, signOut, getCurrentUser } from 'aws-amplify/auth';
-// import amplifyconfig from '../amplifyconfiguration.json';
-
-// Initialize Amplify (uncomment when ready to connect to AWS)
-// Amplify.configure(amplifyconfig);
+import { Amplify } from 'aws-amplify';
+import { signIn, signOut, signUp, confirmSignUp, getCurrentUser } from 'aws-amplify/auth';
+Amplify.configure({
+  Auth: {
+    Cognito: {
+      userPoolId: 'us-east-2_bRHvRAHfh',
+      userPoolClientId: 'c4uvr9cr754jsfg0lk2h9mmn7',
+    },
+  },
+});
 
 type User = {
   email: string;
@@ -19,9 +23,11 @@ type AuthContextType = {
   isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
+  signUp: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  confirmSignUp: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
 };
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 type AuthProviderProps = {
   children: ReactNode;
@@ -32,18 +38,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check for existing session on app load
     checkAuthState();
   }, []);
 
   const checkAuthState = async () => {
     try {
-      // TODO: Replace with actual Amplify auth check when connecting to DynamoDB
-      // const currentUser = await getCurrentUser();
-      // setUser({ email: currentUser.signInDetails?.loginId || '', username: currentUser.username });
-
-      // Placeholder: No persisted session for now
-      setUser(null);
+      const currentUser = await getCurrentUser();
+      setUser({
+        email: currentUser.signInDetails?.loginId || '',
+        username: currentUser.username,
+      });
     } catch {
       setUser(null);
     } finally {
@@ -53,51 +57,90 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const handleSignIn = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     try {
-      setIsLoading(true);
+      console.log('Attempting sign in for:', email);
+      const { isSignedIn, nextStep } = await signIn({ username: email, password });
+      console.log('Sign in result:', { isSignedIn, nextStep });
 
-      // TODO: Replace with actual Amplify signIn when connecting to DynamoDB
-      // const { isSignedIn } = await signIn({ username: email, password });
-      // if (isSignedIn) {
-      //   const currentUser = await getCurrentUser();
-      //   setUser({ email, username: currentUser.username });
-      //   return { success: true };
-      // }
+      if (nextStep?.signInStep === 'CONFIRM_SIGN_UP') {
+        return { success: false, error: 'Please verify your email before signing in.' };
+      }
 
-      // PLACEHOLDER: Always pass authentication regardless of email/password
-      // This simulates a successful login for development purposes
-      await new Promise(resolve => setTimeout(resolve, 500)); // Simulate network delay
+      if (isSignedIn) {
+        const currentUser = await getCurrentUser();
+        setUser({ email, username: currentUser.username });
+        return { success: true };
+      }
 
-      const mockUser = {
-        email: email || 'user@example.com',
-        username: email ? email.split('@')[0] : 'User'
-      };
+      return { success: false, error: 'Sign in was not completed. Please try again.' };
+    } catch (error: any) {
+      console.log('Sign in error full:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+      console.log('Sign in error keys:', Object.keys(error));
+      console.log('Sign in error cause:', error?.cause);
+      console.log('Sign in error stack:', error?.stack);
+      console.log('Sign in error code:', error?.code);
+      console.log('Sign in error underlyingError:', error?.underlyingError);
+      let message = 'Sign in failed. Please try again.';
 
-      setUser(mockUser);
+      if (error?.name === 'UserNotConfirmedException') {
+        message = 'Please verify your email before signing in.';
+      } else if (error?.name === 'NotAuthorizedException') {
+        message = 'Incorrect email or password.';
+      } else if (error?.name === 'UserNotFoundException') {
+        message = 'No account found with that email.';
+      } else if (error?.name === 'UserAlreadyAuthenticatedException') {
+        await checkAuthState();
+        return { success: true };
+      } else {
+        // Surface the raw error so we can diagnose
+        message = `Sign in failed [${error?.name || 'Unknown'}]: ${error?.message || String(error)}`;
+      }
+
+      return { success: false, error: message };
+    }
+  };
+
+  const handleSignUp = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      await signUp({ username: email, password });
       return { success: true };
+    } catch (error: any) {
+      let message = 'Sign up failed. Please try again.';
 
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Sign in failed';
-      return { success: false, error: errorMessage };
-    } finally {
-      setIsLoading(false);
+      if (error?.name === 'UsernameExistsException') {
+        message = 'An account with this email already exists.';
+      } else if (error?.name === 'InvalidPasswordException') {
+        message = 'Password must be at least 8 characters.';
+      } else if (error?.name === 'InvalidParameterException') {
+        message = 'Please enter a valid email address.';
+      }
+
+      return { success: false, error: message };
+    }
+  };
+
+  const handleConfirmSignUp = async (email: string, code: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      await confirmSignUp({ username: email, confirmationCode: code });
+      return { success: true };
+    } catch (error: any) {
+      let message = 'Verification failed. Please try again.';
+
+      if (error?.name === 'CodeMismatchException') {
+        message = 'Invalid verification code. Please try again.';
+      } else if (error?.name === 'ExpiredCodeException') {
+        message = 'Verification code has expired. Please sign up again.';
+      }
+
+      return { success: false, error: message };
     }
   };
 
   const handleSignOut = async () => {
     try {
-      setIsLoading(true);
-
-      // TODO: Replace with actual Amplify signOut when connecting to DynamoDB
-      // await signOut();
-
-      // PLACEHOLDER: Clear user state
-      await new Promise(resolve => setTimeout(resolve, 300)); // Simulate network delay
+      await signOut();
       setUser(null);
-
     } catch (error) {
       console.error('Sign out error:', error);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -109,6 +152,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         isAuthenticated: !!user,
         signIn: handleSignIn,
         signOut: handleSignOut,
+        signUp: handleSignUp,
+        confirmSignUp: handleConfirmSignUp,
       }}
     >
       {children}
